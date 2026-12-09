@@ -343,12 +343,12 @@ pub fn cursor_spec(pack: CursorPack, role: CursorRole) -> CursorSpec {
         }
         CursorRole::No => {
             let body = format!(
-                r#"
+                r##"
                 <circle cx="32" cy="32" r="21" fill="none" stroke="{stroke}" stroke-width="{outer}"/>
                 <line x1="17" y1="17" x2="47" y2="47" stroke="{stroke}" stroke-width="{outer}" stroke-linecap="round"/>
                 <circle cx="32" cy="32" r="21" fill="none" stroke="#E11D48" stroke-width="5.2"/>
                 <line x1="17" y1="17" x2="47" y2="47" stroke="#E11D48" stroke-width="5.2" stroke-linecap="round"/>
-                "#,
+                "##,
                 stroke = p.stroke,
                 outer = 5.2 + sw * 1.3
             );
@@ -361,13 +361,13 @@ pub fn cursor_spec(pack: CursorPack, role: CursorRole) -> CursorSpec {
         }
         CursorRole::Help => {
             let body = format!(
-                r#"
+                r##"
                 <g transform="translate(-3,-2) scale(0.84)">{arrow}</g>
                 <circle cx="46" cy="46" r="12" fill="{fill}" stroke="{stroke}" stroke-width="{sw}" paint-order="stroke"/>
                 <path d="M42.8,42.5 C42.8,40.4 44.3,39.2 46.2,39.2 C48.2,39.2 49.6,40.4 49.6,42.2 C49.6,43.8 48.6,44.6 47.4,45.5 C46.4,46.2 46,46.9 46,48.2"
                       fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
                 <circle cx="46" cy="52" r="1.5" fill="#FFFFFF"/>
-                "#,
+                "##,
                 arrow = arrow_body(&p, pack),
                 fill = p.fill,
                 stroke = p.stroke,
