@@ -62,7 +62,6 @@ fn build_tray_icon() -> Icon {
                 resvg::tiny_skia::Transform::from_scale(sx, sy),
                 &mut pm.as_mut(),
             );
-            // Un-premultiply RGBA for tray-icon
             let mut rgba = pm.data().to_vec();
             for px in rgba.chunks_exact_mut(4) {
                 let a = px[3] as u32;
@@ -120,15 +119,43 @@ fn push_state_to_webview(
     }
 }
 
+fn open_or_restore_settings(
+    settings_window: &mut Option<(Window, WebView)>,
+    event_loop_window_target: &tao::event_loop::EventLoopWindowTarget<UserEvent>,
+    proxy: &tao::event_loop::EventLoopProxy<UserEvent>,
+) {
+    if let Some((ref win, _)) = settings_window {
+        win.set_minimized(false);
+        win.set_visible(true);
+        win.set_focus();
+    } else {
+        let win = WindowBuilder::new()
+            .with_title("Pebble")
+            .with_inner_size(LogicalSize::new(900.0, 640.0))
+            .with_min_inner_size(LogicalSize::new(780.0, 540.0))
+            .build(event_loop_window_target);
+        if let Ok(win) = win {
+            let p = proxy.clone();
+            let wv = WebViewBuilder::new()
+                .with_html(SETTINGS_HTML)
+                .with_ipc_handler(move |req| {
+                    let _ = p.send_event(UserEvent::Ipc(req.body().clone()));
+                })
+                .build(&win);
+            if let Ok(wv) = wv {
+                *settings_window = Some((win, wv));
+            }
+        }
+    }
+}
+
 fn main() {
-    // Enable Per-Monitor V2 DPI awareness for crisp 120Hz vector cursors
     unsafe {
         windows_sys::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(
             windows_sys::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
         );
     }
 
-    // Guarantee Windows cursors are restored even on unexpected panic
     let prev_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         restore_system_cursors();
@@ -145,7 +172,6 @@ fn main() {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
-    // Forward tray & menu events into the tao event loop
     {
         let p = proxy.clone();
         TrayIconEvent::set_event_handler(Some(move |ev| {
@@ -159,7 +185,6 @@ fn main() {
         }));
     }
 
-    // Build minimal right-click tray menu
     let cfg_snap = config.lock().unwrap().clone();
     let item_open = MenuItem::with_id("open", "打开 Pebble 设置", true, None);
     let item_master = CheckMenuItem::with_id("master", "启用光标接管", true, cfg_snap.master_enabled, None);
@@ -197,7 +222,6 @@ fn main() {
         };
     }
 
-    // Start 120Hz overlay engine + global low-level mouse hook
     let (mouse_tx, mouse_rx) = mpsc::channel();
     let _overlay_handle = start_overlay_thread(Arc::clone(&config), mouse_rx, Arc::clone(&running));
 
@@ -215,81 +239,38 @@ fn main() {
         );
     }
 
-    // On-demand WebView2 settings window (None when closed -> ~10MB idle RAM)
     let mut settings_window: Option<(Window, WebView)> = None;
 
     event_loop.run(move |event, event_loop_window_target, control_flow| {
         *control_flow = ControlFlow::Wait;
 
         match event {
-            Event::UserEvent(UserEvent::Tray(tray_ev)) => {
-                match tray_ev {
-                    TrayIconEvent::Enter { rect, .. } | TrayIconEvent::Move { rect, .. } => {
-                        tray_hovered.store(true, Ordering::Relaxed);
-                        *tray_rect.lock().unwrap() = TrayRect {
-                            x: rect.position.x as i32,
-                            y: rect.position.y as i32,
-                            w: rect.size.width as i32,
-                            h: rect.size.height as i32,
-                        };
-                    }
-                    TrayIconEvent::Leave { .. } => {
-                        tray_hovered.store(false, Ordering::Relaxed);
-                    }
-                    TrayIconEvent::Click {
-                        button: MouseButton::Left,
-                        button_state: MouseButtonState::Up,
-                        ..
-                    } => {
-                        if let Some((ref win, _)) = settings_window {
-                            win.set_focus();
-                        } else {
-                            let win = WindowBuilder::new()
-                                .with_title("Pebble")
-                                .with_inner_size(LogicalSize::new(860.0, 620.0))
-                                .with_min_inner_size(LogicalSize::new(760.0, 540.0))
-                                .build(event_loop_window_target);
-                            if let Ok(win) = win {
-                                let p = proxy.clone();
-                                let wv = WebViewBuilder::new()
-                                    .with_html(SETTINGS_HTML)
-                                    .with_ipc_handler(move |req| {
-                                        let _ = p.send_event(UserEvent::Ipc(req.body().clone()));
-                                    })
-                                    .build(&win);
-                                if let Ok(wv) = wv {
-                                    settings_window = Some((win, wv));
-                                }
-                            }
-                        }
-                    }
-                    _ => {}
+            Event::UserEvent(UserEvent::Tray(tray_ev)) => match tray_ev {
+                TrayIconEvent::Enter { rect, .. } | TrayIconEvent::Move { rect, .. } => {
+                    tray_hovered.store(true, Ordering::Relaxed);
+                    *tray_rect.lock().unwrap() = TrayRect {
+                        x: rect.position.x as i32,
+                        y: rect.position.y as i32,
+                        w: rect.size.width as i32,
+                        h: rect.size.height as i32,
+                    };
                 }
-            }
+                TrayIconEvent::Leave { .. } => {
+                    tray_hovered.store(false, Ordering::Relaxed);
+                }
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } => {
+                    open_or_restore_settings(&mut settings_window, event_loop_window_target, &proxy);
+                }
+                _ => {}
+            },
 
             Event::UserEvent(UserEvent::Menu(menu_ev)) => match menu_ev.id.0.as_str() {
                 "open" => {
-                    if let Some((ref win, _)) = settings_window {
-                        win.set_focus();
-                    } else {
-                        let win = WindowBuilder::new()
-                            .with_title("Pebble")
-                            .with_inner_size(LogicalSize::new(860.0, 620.0))
-                            .with_min_inner_size(LogicalSize::new(760.0, 540.0))
-                            .build(event_loop_window_target);
-                        if let Ok(win) = win {
-                            let p = proxy.clone();
-                            let wv = WebViewBuilder::new()
-                                .with_html(SETTINGS_HTML)
-                                .with_ipc_handler(move |req| {
-                                    let _ = p.send_event(UserEvent::Ipc(req.body().clone()));
-                                })
-                                .build(&win);
-                            if let Ok(wv) = wv {
-                                settings_window = Some((win, wv));
-                            }
-                        }
-                    }
+                    open_or_restore_settings(&mut settings_window, event_loop_window_target, &proxy);
                 }
                 "master" => {
                     let mut cfg = config.lock().unwrap();
@@ -421,7 +402,6 @@ fn main() {
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
-                // Destroy WebView2 immediately on close to keep background memory minimal
                 settings_window = None;
             }
 

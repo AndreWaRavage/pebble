@@ -10,6 +10,8 @@ pub const CURSOR_SIZE_STEP: i32 = 4;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CursorPack {
+    SnowLeopard,
+    Yosemite,
     BigSur,
     Sequoia,
     ScreenStudio,
@@ -17,7 +19,13 @@ pub enum CursorPack {
 
 impl CursorPack {
     pub fn all() -> &'static [CursorPack] {
-        &[CursorPack::BigSur, CursorPack::Sequoia, CursorPack::ScreenStudio]
+        &[
+            CursorPack::SnowLeopard,
+            CursorPack::Yosemite,
+            CursorPack::BigSur,
+            CursorPack::Sequoia,
+            CursorPack::ScreenStudio,
+        ]
     }
 }
 
