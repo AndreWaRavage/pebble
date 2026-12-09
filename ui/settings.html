@@ -13,7 +13,6 @@
     --muted: #71717A;
     --border: #E4E4E7;
     --accent: #18181B;
-    --accent-soft: #F4F4F5;
     --green: #16A34A;
     --radius: 12px;
   }
@@ -30,7 +29,6 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Left Navigation */
   aside {
     width: 204px;
     background: var(--sidebar);
@@ -91,7 +89,6 @@
   }
   .ver { font-size: 11.5px; color: #A1A1AA; padding: 0 6px; }
 
-  /* Main Panel */
   main {
     flex: 1;
     overflow-y: auto;
@@ -109,25 +106,25 @@
   .header h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
   .header p { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
 
-  /* Pill buttons */
   .pack-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 12px 16px;
     margin-bottom: 18px;
   }
-  .pack-pills { display: flex; gap: 8px; }
+  .pack-pills { display: flex; flex-wrap: wrap; gap: 7px; }
   .pill {
     border: 1px solid var(--border);
     background: var(--bg);
     color: var(--ink);
     padding: 6px 12px;
     border-radius: 999px;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.15s;
@@ -140,11 +137,11 @@
     color: var(--muted);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    flex-shrink: 0;
   }
   .size-badge strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 
-  /* 15 Cursor Grid */
   .cursor-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -183,7 +180,6 @@
     cursor: pointer;
   }
 
-  /* Settings Cards */
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -203,7 +199,6 @@
   .row-title { font-size: 13.5px; font-weight: 550; }
   .row-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-  /* Switch */
   .switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
   .switch input { opacity: 0; width: 0; height: 0; }
   .slider {
@@ -226,7 +221,6 @@
   .switch input:checked + .slider { background: var(--ink); }
   .switch input:checked + .slider::before { transform: translateX(16px); }
 
-  /* Range sliders */
   .range-wrap { display: flex; align-items: center; gap: 10px; min-width: 190px; }
   input[type="range"] {
     flex: 1;
@@ -241,7 +235,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Motion Sandbox */
   .sandbox {
     background: var(--surface);
     border: 1px dashed #D4D4D8;
@@ -274,7 +267,6 @@
     cursor: pointer;
   }
 
-  /* Status dot */
   .status-pill {
     display: inline-flex;
     align-items: center;
@@ -345,19 +337,21 @@
       <div class="header">
         <div>
           <h1>光标混搭</h1>
-          <p>内置 3 套 Mac 矢量风格池，15 种系统指针均可独立搭配</p>
+          <p>内置 5 套历代 Mac 矢量风格池，15 种系统指针均可独立搭配</p>
         </div>
         <label class="switch" title="总开关"><input type="checkbox" id="master_enabled"><span class="slider"></span></label>
       </div>
 
       <div class="pack-bar">
         <div class="pack-pills">
-          <button class="pill" data-apply-pack="big_sur">全部套用 Big Sur–Sonoma</button>
-          <button class="pill" data-apply-pack="sequoia">全部套用 Sequoia / Tahoe</button>
-          <button class="pill" data-apply-pack="screen_studio">全部套用 Screen Studio</button>
+          <button class="pill" data-apply-pack="snow_leopard">Snow Leopard</button>
+          <button class="pill" data-apply-pack="yosemite">Yosemite–Catalina</button>
+          <button class="pill" data-apply-pack="big_sur">Big Sur–Sonoma</button>
+          <button class="pill" data-apply-pack="sequoia">Sequoia / Tahoe</button>
+          <button class="pill" data-apply-pack="screen_studio">Screen Studio</button>
         </div>
         <div class="size-badge">
-          <span>当前尺寸</span>
+          <span>尺寸</span>
           <strong id="size_readout">36px</strong>
         </div>
       </div>
@@ -370,7 +364,7 @@
       <div class="header">
         <div>
           <h1>指针动效</h1>
-          <p>120Hz 物理弹簧引擎，默认按 Screen Studio 手感调校</p>
+          <p>120Hz 实时矢量弹簧引擎，默认按 Screen Studio 手感调校</p>
         </div>
         <button class="pill" id="reset_motion">恢复默认手感</button>
       </div>
@@ -516,6 +510,8 @@
   ];
 
   const PACK_OPTIONS = [
+    ["snow_leopard", "Snow Leopard"],
+    ["yosemite", "Yosemite–Catalina"],
     ["big_sur", "Big Sur–Sonoma"],
     ["sequoia", "Sequoia / Tahoe"],
     ["screen_studio", "Screen Studio"]
@@ -535,7 +531,6 @@
     post({ action: "update_config", config: state });
   }
 
-  // Tab switching
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
@@ -577,7 +572,6 @@
     document.getElementById("launch_at_startup").checked = state.launch_at_startup;
     document.getElementById("size_readout").textContent = state.cursor_size + "px";
 
-    // Motion
     document.getElementById("motion_enabled").checked = state.motion.enabled;
     document.getElementById("click_bounce_enabled").checked = state.motion.click_bounce_enabled;
     document.getElementById("click_scale_min").value = state.motion.click_scale_min;
@@ -593,7 +587,6 @@
     document.getElementById("ripple_radius").value = state.motion.ripple_radius;
     document.getElementById("val_ripple_radius").textContent = Math.round(state.motion.ripple_radius) + "px";
 
-    // Video
     document.getElementById("video_enabled").checked = state.video.enabled;
     document.getElementById("bilibili_enabled").checked = state.video.bilibili_enabled;
     document.getElementById("youtube_enabled").checked = state.video.youtube_enabled;
@@ -627,7 +620,6 @@
     setTimeout(() => t.classList.remove("show"), 2600);
   };
 
-  // Bindings
   function bindCheck(id, setter) {
     document.getElementById(id).addEventListener("change", (e) => {
       if (!state) return;
@@ -684,7 +676,6 @@
     post({ action: "export_extension" });
   });
 
-  // Request initial state
   post({ action: "init" });
 </script>
 </body>
