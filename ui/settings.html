@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pebble</title>
+<style>
+  :root {
+    --bg: #FAF9F6;
+    --sidebar: #F4F3EE;
+    --surface: #FFFFFF;
+    --ink: #18181B;
+    --muted: #71717A;
+    --border: #E4E4E7;
+    --accent: #18181B;
+    --accent-soft: #F4F4F5;
+    --green: #16A34A;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    user-select: none;
+    font-size: 13.5px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Left Navigation */
+  aside {
+    width: 204px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    padding: 22px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px 20px;
+  }
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: var(--ink);
+    display: grid;
+    place-items: center;
+  }
+  .brand-mark svg { width: 15px; height: 15px; }
+  .brand-name { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+
+  nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-btn:hover { background: rgba(24,24,27,0.05); color: var(--ink); }
+  .nav-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .ver { font-size: 11.5px; color: #A1A1AA; padding: 0 6px; }
+
+  /* Main Panel */
+  main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 34px 36px;
+  }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 22px;
+  }
+  .header h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
+  .header p { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+  /* Pill buttons */
+  .pack-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 18px;
+  }
+  .pack-pills { display: flex; gap: 8px; }
+  .pill {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill:hover { border-color: #A1A1AA; }
+  .pill.primary { background: var(--ink); color: #FFF; border-color: var(--ink); }
+
+  .size-badge {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .size-badge strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* 15 Cursor Grid */
+  .cursor-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .cursor-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .cursor-preview {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: #F4F4F5;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .cursor-preview svg { width: 26px; height: 26px; }
+  .cursor-meta { flex: 1; min-width: 0; }
+  .cursor-name { font-size: 12.5px; font-weight: 600; margin-bottom: 5px; }
+  .cursor-select {
+    width: 100%;
+    font-size: 12px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    outline: none;
+    cursor: pointer;
+  }
+
+  /* Settings Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 18px;
+    margin-bottom: 14px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 0;
+    border-bottom: 1px solid #F1F1F4;
+    gap: 16px;
+  }
+  .row:last-child { border-bottom: none; }
+  .row-title { font-size: 13.5px; font-weight: 550; }
+  .row-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Switch */
+  .switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0;
+    background: #D4D4D8;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.18s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    width: 16px; height: 16px;
+    left: 3px; top: 3px;
+    background: #FFF;
+    border-radius: 50%;
+    transition: transform 0.18s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  .switch input:checked + .slider { background: var(--ink); }
+  .switch input:checked + .slider::before { transform: translateX(16px); }
+
+  /* Range sliders */
+  .range-wrap { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--ink);
+    cursor: pointer;
+  }
+  .val-tag {
+    width: 44px;
+    text-align: right;
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Motion Sandbox */
+  .sandbox {
+    background: var(--surface);
+    border: 1px dashed #D4D4D8;
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .sandbox-actions { display: flex; gap: 10px; }
+  .test-btn {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .test-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: #F4F4F5;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  /* Status dot */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #A1A1AA; }
+  .dot.on { background: var(--green); }
+
+  .num-input {
+    width: 72px;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 13px;
+    text-align: right;
+    background: var(--bg);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 22px;
+    background: var(--ink);
+    color: #FFF;
+    padding: 9px 14px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <aside>
+    <div>
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 64 64"><path d="M20 12 L20 48 L29 39 L36 51 L41.5 48.2 L34.5 36.5 L47 36.5 Z" fill="#FFFFFF"/></svg>
+        </div>
+        <span class="brand-name">Pebble</span>
+      </div>
+      <nav>
+        <button class="nav-btn active" data-tab="cursors">光标混搭</button>
+        <button class="nav-btn" data-tab="motion">指针动效</button>
+        <button class="nav-btn" data-tab="video">视频快捷</button>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="footer-row">
+        <span>开机自启</span>
+        <label class="switch"><input type="checkbox" id="launch_at_startup"><span class="slider"></span></label>
+      </div>
+      <div class="ver" id="ver_label">Pebble v0.1.0</div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- Tab 1: Cursor Mixer -->
+    <section id="tab-cursors" class="section active">
+      <div class="header">
+        <div>
+          <h1>光标混搭</h1>
+          <p>内置 3 套 Mac 矢量风格池，15 种系统指针均可独立搭配</p>
+        </div>
+        <label class="switch" title="总开关"><input type="checkbox" id="master_enabled"><span class="slider"></span></label>
+      </div>
+
+      <div class="pack-bar">
+        <div class="pack-pills">
+          <button class="pill" data-apply-pack="big_sur">全部套用 Big Sur–Sonoma</button>
+          <button class="pill" data-apply-pack="sequoia">全部套用 Sequoia / Tahoe</button>
+          <button class="pill" data-apply-pack="screen_studio">全部套用 Screen Studio</button>
+        </div>
+        <div class="size-badge">
+          <span>当前尺寸</span>
+          <strong id="size_readout">36px</strong>
+        </div>
+      </div>
+
+      <div class="cursor-grid" id="cursor_grid"></div>
+    </section>
+
+    <!-- Tab 2: Motion -->
+    <section id="tab-motion" class="section">
+      <div class="header">
+        <div>
+          <h1>指针动效</h1>
+          <p>120Hz 物理弹簧引擎，默认按 Screen Studio 手感调校</p>
+        </div>
+        <button class="pill" id="reset_motion">恢复默认手感</button>
+      </div>
+
+      <div class="sandbox">
+        <div>
+          <div class="row-title">实时手感测试区</div>
+          <div class="row-desc">在此处点击、悬停链接、按住拖拽或快速甩动鼠标，立即感受参数变化</div>
+        </div>
+        <div class="sandbox-actions">
+          <button class="test-btn" type="button">点击 / 拖拽测试</button>
+          <a class="test-link" href="javascript:void(0)">小手按压测试</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div><div class="row-title">启用指针动效</div><div class="row-desc">关闭后保留纯静态高清矢量光标与彩球旋转</div></div>
+          <label class="switch"><input type="checkbox" id="motion_enabled"><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div><div class="row-title">点击弹簧缩放</div><div class="row-desc">按下瞬间微缩，松开弹簧回弹</div></div>
+          <label class="switch"><input type="checkbox" id="click_bounce_enabled"><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div><div class="row-title">按压缩放比例</div><div class="row-desc">数值越小，按下视觉反馈越明显（默认 0.86）</div></div>
+          <div class="range-wrap">
+            <input type="range" id="click_scale_min" min="0.72" max="0.95" step="0.01">
+            <span class="val-tag" id="val_click_scale_min">0.86</span>
+          </div>
+        </div>
+        <div class="row">
+          <div><div class="row-title">弹簧回弹力度</div><div class="row-desc">越高越干脆利落（默认 420）</div></div>
+          <div class="range-wrap">
+            <input type="range" id="spring_stiffness" min="200" max="680" step="10">
+            <span class="val-tag" id="val_spring_stiffness">420</span>
+          </div>
+        </div>
+        <div class="row">
+          <div><div class="row-title">小手食指按压</div><div class="row-desc">链接手型点击时呈现食指下压动作</div></div>
+          <label class="switch"><input type="checkbox" id="hand_press_enabled"><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div><div class="row-title">拖拽握拳抓取</div><div class="row-desc">按住左键拖动元素时自动切换为握拳抓手（文本选择自动避让）</div></div>
+          <label class="switch"><input type="checkbox" id="drag_grab_enabled"><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div><div class="row-title">快速移动惯性微倾</div><div class="row-desc">高速横向移动时顺势轻微倾斜，停下平滑回正</div></div>
+          <label class="switch"><input type="checkbox" id="velocity_tilt_enabled"><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div><div class="row-title">最大倾斜角度</div><div class="row-desc">默认 10°</div></div>
+          <div class="range-wrap">
+            <input type="range" id="velocity_tilt_max_deg" min="3" max="22" step="1">
+            <span class="val-tag" id="val_velocity_tilt_max_deg">10°</span>
+          </div>
+        </div>
+        <div class="row">
+          <div><div class="row-title">点击扩散波纹</div><div class="row-desc">点击瞬间在指针尖端扩散极简细圆环</div></div>
+          <label class="switch"><input type="checkbox" id="click_ripple_enabled"><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div><div class="row-title">波纹扩散半径</div><div class="row-desc">默认 30px</div></div>
+          <div class="range-wrap">
+            <input type="range" id="ripple_radius" min="16" max="56" step="2">
+            <span class="val-tag" id="val_ripple_radius">30px</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Video Shortcuts -->
+    <section id="tab-video" class="section">
+      <div class="header">
+        <div>
+          <h1>视频快捷</h1>
+          <p>仅在 B站 / YouTube 生效，复刻 PotPlayer 鼠标侧键快进快退与中键全屏</p>
+        </div>
+        <div class="status-pill">
+          <span class="dot" id="bridge_dot"></span>
+          <span id="bridge_text">未检测到浏览器扩展</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="row-title">配套极简浏览器扩展（适配 ego lite / Chrome / Edge）</div>
+            <div class="row-desc">导出到本地文件夹后，在浏览器 chrome://extensions/ 开启开发者模式加载即可</div>
+          </div>
+          <button class="pill primary" id="export_ext_btn">一键导出扩展</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div><div class="row-title">启用视频网站快捷键</div><div class="row-desc">其他网站 100% 保持原生网页前进/后退与中键行为</div></div>
+          <label class="switch"><input type="checkbox" id="video_enabled"><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div><div class="row-title">Bilibili（哔哩哔哩）</div><div class="row-desc">视频页、番剧页生效，评论区打字自动避让</div></div>
+          <label class="switch"><input type="checkbox" id="bilibili_enabled"><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div><div class="row-title">YouTube</div><div class="row-desc">Watch / Shorts / Live 页面生效，评论区自动避让</div></div>
+          <label class="switch"><input type="checkbox" id="youtube_enabled"><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div><div class="row-title">中键点击视频画面全屏</div><div class="row-desc">仅悬停在播放器画面上生效，点右侧推荐视频依然正常新标签页打开</div></div>
+          <label class="switch"><input type="checkbox" id="middle_click_fullscreen"><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div><div class="row-title">侧键使用自定义快进/快退步长</div><div class="row-desc">关闭时默认触发网站原生左右键（5 秒 + 原版提示）</div></div>
+          <label class="switch"><input type="checkbox" id="use_custom_step"><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div><div class="row-title">自定义步长（秒）</div><div class="row-desc">开启自定义步长后生效，如 3、10、15</div></div>
+          <input type="number" class="num-input" id="custom_step_seconds" min="1" max="120" step="1" value="10">
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const ROLE_LABELS = [
+    ["normal", "常规选择"],
+    ["hand", "手型链接"],
+    ["wait", "加载彩球"],
+    ["app_starting", "后台忙碌"],
+    ["i_beam", "文本输入"],
+    ["cross", "精确定位"],
+    ["size_all", "四向移动"],
+    ["size_ns", "上下缩放"],
+    ["size_we", "左右缩放"],
+    ["size_nwse", "主斜向缩放"],
+    ["size_nesw", "副斜向缩放"],
+    ["no", "禁止操作"],
+    ["help", "帮助选择"],
+    ["pen", "手写笔"],
+    ["up_arrow", "向上选择"]
+  ];
+
+  const PACK_OPTIONS = [
+    ["big_sur", "Big Sur–Sonoma"],
+    ["sequoia", "Sequoia / Tahoe"],
+    ["screen_studio", "Screen Studio"]
+  ];
+
+  let state = null;
+  let previews = {};
+
+  function post(obj) {
+    if (window.ipc) {
+      window.ipc.postMessage(JSON.stringify(obj));
+    }
+  }
+
+  function save() {
+    if (!state) return;
+    post({ action: "update_config", config: state });
+  }
+
+  // Tab switching
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  function renderCursorGrid() {
+    const grid = document.getElementById("cursor_grid");
+    grid.innerHTML = "";
+    for (const [roleKey, label] of ROLE_LABELS) {
+      const activePack = (state.role_packs && state.role_packs[roleKey]) || "sequoia";
+      const svg = (previews[activePack] && previews[activePack][roleKey]) || "";
+      const card = document.createElement("div");
+      card.className = "cursor-card";
+      card.innerHTML = `
+        <div class="cursor-preview">${svg}</div>
+        <div class="cursor-meta">
+          <div class="cursor-name">${label}</div>
+          <select class="cursor-select" data-role="${roleKey}">
+            ${PACK_OPTIONS.map(([k, n]) => `<option value="${k}" ${k === activePack ? "selected" : ""}>${n}</option>`).join("")}
+          </select>
+        </div>
+      `;
+      card.querySelector("select").addEventListener("change", (e) => {
+        state.role_packs[roleKey] = e.target.value;
+        save();
+        renderCursorGrid();
+      });
+      grid.appendChild(card);
+    }
+  }
+
+  function syncUi() {
+    if (!state) return;
+    document.getElementById("master_enabled").checked = state.master_enabled;
+    document.getElementById("launch_at_startup").checked = state.launch_at_startup;
+    document.getElementById("size_readout").textContent = state.cursor_size + "px";
+
+    // Motion
+    document.getElementById("motion_enabled").checked = state.motion.enabled;
+    document.getElementById("click_bounce_enabled").checked = state.motion.click_bounce_enabled;
+    document.getElementById("click_scale_min").value = state.motion.click_scale_min;
+    document.getElementById("val_click_scale_min").textContent = Number(state.motion.click_scale_min).toFixed(2);
+    document.getElementById("spring_stiffness").value = state.motion.spring_stiffness;
+    document.getElementById("val_spring_stiffness").textContent = Math.round(state.motion.spring_stiffness);
+    document.getElementById("hand_press_enabled").checked = state.motion.hand_press_enabled;
+    document.getElementById("drag_grab_enabled").checked = state.motion.drag_grab_enabled;
+    document.getElementById("velocity_tilt_enabled").checked = state.motion.velocity_tilt_enabled;
+    document.getElementById("velocity_tilt_max_deg").value = state.motion.velocity_tilt_max_deg;
+    document.getElementById("val_velocity_tilt_max_deg").textContent = Math.round(state.motion.velocity_tilt_max_deg) + "°";
+    document.getElementById("click_ripple_enabled").checked = state.motion.click_ripple_enabled;
+    document.getElementById("ripple_radius").value = state.motion.ripple_radius;
+    document.getElementById("val_ripple_radius").textContent = Math.round(state.motion.ripple_radius) + "px";
+
+    // Video
+    document.getElementById("video_enabled").checked = state.video.enabled;
+    document.getElementById("bilibili_enabled").checked = state.video.bilibili_enabled;
+    document.getElementById("youtube_enabled").checked = state.video.youtube_enabled;
+    document.getElementById("middle_click_fullscreen").checked = state.video.middle_click_fullscreen;
+    document.getElementById("use_custom_step").checked = state.video.use_custom_step;
+    document.getElementById("custom_step_seconds").value = state.video.custom_step_seconds;
+
+    renderCursorGrid();
+  }
+
+  window.__PEBBLE_SYNC__ = (payload) => {
+    state = payload.config;
+    previews = payload.previews || {};
+    document.getElementById("ver_label").textContent = "Pebble v" + (payload.version || "0.1.0");
+    const dot = document.getElementById("bridge_dot");
+    const text = document.getElementById("bridge_text");
+    if (payload.bridge_connected) {
+      dot.classList.add("on");
+      text.textContent = "浏览器扩展已连接";
+    } else {
+      dot.classList.remove("on");
+      text.textContent = "未检测到 B站 / YouTube 活跃页面";
+    }
+    syncUi();
+  };
+
+  window.__PEBBLE_TOAST__ = (msg) => {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2600);
+  };
+
+  // Bindings
+  function bindCheck(id, setter) {
+    document.getElementById(id).addEventListener("change", (e) => {
+      if (!state) return;
+      setter(e.target.checked);
+      save();
+    });
+  }
+  function bindRange(id, valId, suffix, setter) {
+    document.getElementById(id).addEventListener("input", (e) => {
+      if (!state) return;
+      const v = parseFloat(e.target.value);
+      document.getElementById(valId).textContent = (suffix === "" && v < 2 ? v.toFixed(2) : Math.round(v)) + suffix;
+      setter(v);
+      save();
+    });
+  }
+
+  bindCheck("master_enabled", (v) => (state.master_enabled = v));
+  bindCheck("launch_at_startup", (v) => (state.launch_at_startup = v));
+  bindCheck("motion_enabled", (v) => (state.motion.enabled = v));
+  bindCheck("click_bounce_enabled", (v) => (state.motion.click_bounce_enabled = v));
+  bindCheck("hand_press_enabled", (v) => (state.motion.hand_press_enabled = v));
+  bindCheck("drag_grab_enabled", (v) => (state.motion.drag_grab_enabled = v));
+  bindCheck("velocity_tilt_enabled", (v) => (state.motion.velocity_tilt_enabled = v));
+  bindCheck("click_ripple_enabled", (v) => (state.motion.click_ripple_enabled = v));
+  bindCheck("video_enabled", (v) => (state.video.enabled = v));
+  bindCheck("bilibili_enabled", (v) => (state.video.bilibili_enabled = v));
+  bindCheck("youtube_enabled", (v) => (state.video.youtube_enabled = v));
+  bindCheck("middle_click_fullscreen", (v) => (state.video.middle_click_fullscreen = v));
+  bindCheck("use_custom_step", (v) => (state.video.use_custom_step = v));
+
+  bindRange("click_scale_min", "val_click_scale_min", "", (v) => (state.motion.click_scale_min = v));
+  bindRange("spring_stiffness", "val_spring_stiffness", "", (v) => (state.motion.spring_stiffness = v));
+  bindRange("velocity_tilt_max_deg", "val_velocity_tilt_max_deg", "°", (v) => (state.motion.velocity_tilt_max_deg = v));
+  bindRange("ripple_radius", "val_ripple_radius", "px", (v) => (state.motion.ripple_radius = v));
+
+  document.getElementById("custom_step_seconds").addEventListener("change", (e) => {
+    if (!state) return;
+    state.video.custom_step_seconds = Math.max(1, parseFloat(e.target.value) || 10);
+    save();
+  });
+
+  document.querySelectorAll("[data-apply-pack]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      post({ action: "apply_pack_all", pack: btn.dataset.applyPack });
+    });
+  });
+
+  document.getElementById("reset_motion").addEventListener("click", () => {
+    post({ action: "reset_motion_defaults" });
+  });
+
+  document.getElementById("export_ext_btn").addEventListener("click", () => {
+    post({ action: "export_extension" });
+  });
+
+  // Request initial state
+  post({ action: "init" });
+</script>
+</body>
+</html>
