@@ -1,6 +1,6 @@
 [package]
 name = "pebble"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Lightweight Windows cursor mixer, 120Hz Screen Studio-style pointer motion engine, and video shortcut toolbox."
 
